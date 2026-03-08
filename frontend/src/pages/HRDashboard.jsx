@@ -12,8 +12,19 @@ import {
 // ...
 import StatsCard from "../components/StatsCard";
 import CSVUpload from "../components/CSVUpload";
-import { format } from "date-fns";
-import { Users, Image, FolderSync, Clock, UserPlus, Mail, Bell, Search, Pencil, Trash2 } from "lucide-react";
+import { format, formatDate, parseISO, isValid } from "date-fns";
+import { Users, Image, FolderSync, Clock, UserPlus, Mail, Bell, Search, Pencil, Trash2, User, CalendarDays, Save, X, Calendar } from "lucide-react";
+
+const safeFormatDate = (dateStr) => {
+  if (!dateStr) return "—";
+  try {
+    const parsed = parseISO(dateStr);
+    if (!isValid(parsed)) return String(dateStr); // Return raw if can't format
+    return format(parsed, "dd MMM yyyy");
+  } catch (e) {
+    return String(dateStr);
+  }
+};
 
 const STATUS_STYLES = {
   uploaded: { bg: "rgba(77,214,194,0.15)", text: "#0e7490", label: "Uploaded" }, // Teal
@@ -46,7 +57,7 @@ function StatusBadge({ status }) {
 function Modal({ title, onClose, children }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/20 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-[2rem] p-8 fade-in bg-white/90 backdrop-blur-xl border border-white shadow-2xl">
+      <div className="w-full max-w-md rounded-[0.5rem] p-8 fade-in bg-white/90 backdrop-blur-xl border border-white shadow-2xl">
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-slate-800 font-bold text-xl tracking-tight">
             {title}
@@ -64,15 +75,88 @@ function Modal({ title, onClose, children }) {
   );
 }
 
+// function EmployeeForm({ initial, onSave, onClose }) {
+//   const [form, setForm] = useState({
+//     name: initial?.name || "",
+//     email: initial?.email || "",
+//     birthday: initial?.birthday ? initial.birthday.substring(0, 10) : "",
+//     joiningDate: initial?.joiningDate
+//       ? initial.joiningDate.substring(0, 10)
+//       : "",
+//   });
+//   const [saving, setSaving] = useState(false);
+
+//   const handleSubmit = async (e) => {
+//     e.preventDefault();
+//     setSaving(true);
+//     await onSave(form);
+//     setSaving(false);
+//   };
+
+//   const inputClass =
+//     "w-full px-4 py-3 rounded-xl text-sm text-slate-800 bg-slate-50 border border-slate-200 outline-none transition-all focus:ring-2 focus:ring-cd_purple/40 focus:bg-white placeholder-slate-400";
+
+//   return (
+//     <form onSubmit={handleSubmit} className="flex flex-col gap-5 ">
+//       {[
+//         { label: "Full Name", key: "name", type: "text", required: true },
+//         { label: "Email", key: "email", type: "email", required: true },
+//         { label: "Birthday", key: "birthday", type: "date" },
+//         { label: "Joining Date", key: "joiningDate", type: "date" },
+//       ].map(({ label, key, type, required }) => (
+//         <div key={key}>
+//           <label className="block text-slate-500 text-xs font-bold mb-1.5 uppercase tracking-wider ">
+//             {label}
+//           </label>
+//           <input
+//             type={type}
+//             required={required}
+//             value={form[key]}
+//             onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+//             className={inputClass}
+//           />
+//         </div>
+//       ))}
+//       <div className="flex gap-3 mt-4">
+//         <button
+//           type="button"
+//           onClick={onClose}
+//           className="flex-1 py-3 rounded-xl text-sm font-bold text-slate-500 bg-slate-100 hover:bg-slate-200 transition-all"
+//         >
+//           Cancel
+//         </button>
+//         <button
+//           type="submit"
+//           disabled={saving}
+//           className="flex-1 py-3 rounded-xl text-sm font-bold text-slate-500 transition-all hover:bg-slate-200 shadow-md shadow-cd_purple/30 bg-gradient-to-br from-cd_purple to-[#8A7CFF] disabled:opacity-50"
+//         >
+//           {saving ? "Saving..." : "Save Employee"}
+//         </button>
+//       </div>
+//     </form>
+//   );
+// }
+
+// import { useState } from "react";
+
+const formatDateForInput = (isoString) => {
+  if (!isoString) return '';
+  const date = new Date(isoString);
+  if (isNaN(date.getTime())) return '';
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 function EmployeeForm({ initial, onSave, onClose }) {
   const [form, setForm] = useState({
     name: initial?.name || "",
     email: initial?.email || "",
-    birthday: initial?.birthday ? initial.birthday.substring(0, 10) : "",
-    joiningDate: initial?.joiningDate
-      ? initial.joiningDate.substring(0, 10)
-      : "",
+    birthday: formatDateForInput(initial?.birthday),
+    joiningDate: formatDateForInput(initial?.joiningDate),
   });
+
   const [saving, setSaving] = useState(false);
 
   const handleSubmit = async (e) => {
@@ -83,48 +167,87 @@ function EmployeeForm({ initial, onSave, onClose }) {
   };
 
   const inputClass =
-    "w-full px-4 py-3 rounded-xl text-sm text-slate-800 bg-slate-50 border border-slate-200 outline-none transition-all focus:ring-2 focus:ring-cd_purple/40 focus:bg-white placeholder-slate-400";
+    "w-full pl-10 pr-4 py-3 rounded-xl text-sm text-slate-800 bg-slate-50 border border-slate-200 outline-none transition-all focus:ring-2 focus:ring-cd_purple/40 focus:bg-white placeholder-slate-400";
+
+  const fields = [
+    {
+      label: "Full Name",
+      key: "name",
+      type: "text",
+      required: true,
+      icon: <User size={16} />,
+    },
+    {
+      label: "Email",
+      key: "email",
+      type: "email",
+      required: true,
+      icon: <Mail size={16} />,
+    },
+    {
+      label: "Birthday",
+      key: "birthday",
+      type: "date",
+      icon: <Calendar size={16} />,
+    },
+    {
+      label: "Joining Date",
+      key: "joiningDate",
+      type: "date",
+      icon: <CalendarDays size={16} />,
+    },
+  ];
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5 ">
-      {[
-        { label: "Full Name", key: "name", type: "text", required: true },
-        { label: "Email", key: "email", type: "email", required: true },
-        { label: "Birthday", key: "birthday", type: "date" },
-        { label: "Joining Date", key: "joiningDate", type: "date" },
-      ].map(({ label, key, type, required }) => (
-        <div key={key}>
-          <label className="block text-slate-500 text-xs font-bold mb-1.5 uppercase tracking-wider ">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+      {fields.map(({ label, key, type, required, icon }) => (
+        <div key={key} className="flex flex-col gap-1.5">
+          <label className="text-slate-600 text-xs font-semibold tracking-wide">
             {label}
           </label>
-          <input
-            type={type}
-            required={required}
-            value={form[key]}
-            onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-            className={inputClass}
-          />
+
+          <div className="relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+              {icon}
+            </span>
+
+            <input
+              type={type}
+              required={required}
+              value={form[key]}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, [key]: e.target.value }))
+              }
+              className={inputClass}
+            />
+          </div>
         </div>
       ))}
-      <div className="flex gap-3 mt-4">
-        <button
+
+      <div className="flex gap-3 mt-2">
+        {/* <button
           type="button"
           onClick={onClose}
-          className="flex-1 py-3 rounded-xl text-sm font-bold text-slate-500 bg-slate-100 hover:bg-slate-200 transition-all"
+          className="flex items-center justify-center gap-2 flex-1 py-3 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all"
         >
+          <X size={16} />
           Cancel
-        </button>
+        </button> */}
+
         <button
           type="submit"
           disabled={saving}
-          className="flex-1 py-3 rounded-xl text-sm font-bold text-white transition-all hover:-translate-y-0.5 shadow-md shadow-cd_purple/30 bg-gradient-to-br from-cd_purple to-[#8A7CFF] disabled:opacity-50"
+          className="flex items-center justify-center gap-2 flex-1 py-3 rounded-xl text-sm font-semibold text-slate-600 bg-[#6EC8FF] shadow-md shadow-cd_purple/30 hover:scale-[1.02] transition-all disabled:opacity-50"
         >
+          <Save size={16} />
           {saving ? "Saving..." : "Save Employee"}
         </button>
       </div>
     </form>
   );
 }
+
+
 
 export default function HRDashboard() {
   const [employees, setEmployees] = useState([]);
@@ -405,7 +528,7 @@ export default function HRDashboard() {
                   filteredEmployees.map((emp, i) => (
                     <tr
                       key={emp._id}
-                      className="transition-colors hover:bg-slate-50/80 border-b border-slate-100 last:border-0"
+                      className="transition-colors hover:bg-slate-50/80 border-b border-slate-200 last:border-0"
                     >
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
@@ -429,25 +552,16 @@ export default function HRDashboard() {
                         {emp.email}
                       </td>
                       <td className="px-6 py-4 text-slate-500 text-sm font-medium">
-                        {emp.birthday
-                          ? format(new Date(emp.birthday), "dd MMM yyyy")
-                          : "—"}
+                        {safeFormatDate(emp.birthday)}
                       </td>
                       <td className="px-6 py-4 text-slate-500 text-sm font-medium">
-                        {emp.joiningDate
-                          ? format(new Date(emp.joiningDate), "dd MMM yyyy")
-                          : "—"}
+                        {safeFormatDate(emp.joiningDate)}
                       </td>
                       <td className="px-6 py-4">
                         <StatusBadge status={emp.imageStatus} />
                       </td>
                       <td className="px-6 py-4 text-slate-500 text-sm font-medium">
-                        {emp.lastImageUpdateDate
-                          ? format(
-                              new Date(emp.lastImageUpdateDate),
-                              "dd MMM yyyy"
-                            )
-                          : "—"}
+                        {safeFormatDate(emp.lastImageUpdateDate)}
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2">

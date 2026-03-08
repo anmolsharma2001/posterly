@@ -239,7 +239,7 @@ export default function DesignerDashboard() {
                     return (
                       <tr
                         key={`${emp._id}-${evt.occasion}`}
-                        className="transition-colors hover:bg-slate-50/80 border-b border-slate-100 last:border-0"
+                        className="transition-colors hover:bg-slate-50/80 border-b border-slate-200 last:border-0"
                       >
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
@@ -281,8 +281,14 @@ export default function DesignerDashboard() {
                           )}
                         </td>
                         <td className="px-6 py-4">
-                          <span
+                          {/* <span
                             className="px-3 py-1.5 rounded-full text-xs font-bold shadow-sm"
+                            style={{ background: st.bg, color: st.text }}
+                          >
+                            {st.label}
+                          </span> */}
+                          <span
+                            className="inline-flex items-center justify-center min-w-[120px] px-4 py-1.5 rounded-full text-xs font-bold shadow-sm"
                             style={{ background: st.bg, color: st.text }}
                           >
                             {st.label}

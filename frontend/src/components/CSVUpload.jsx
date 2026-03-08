@@ -19,9 +19,21 @@ export default function CSVUpload({ onSuccess }) {
       setResult(res.data);
       setStatus('success');
       if (onSuccess) onSuccess();
+      
+      // Auto-hide success message after 7 seconds
+      setTimeout(() => {
+        setStatus(null);
+        setResult(null);
+      }, 7000);
     } catch (err) {
       setResult({ error: err.response?.data?.message || 'Import failed' });
       setStatus('error');
+      
+      // Auto-hide error message after 7 seconds
+      setTimeout(() => {
+        setStatus(null);
+        setResult(null);
+      }, 7000);
     }
   };
 
@@ -71,9 +83,16 @@ export default function CSVUpload({ onSuccess }) {
         >
           <p className="text-green-400 font-medium">✓ Import complete</p>
           <p className="text-slate-400 mt-1">
-            {result.imported} imported · {result.skipped} skipped ·{" "}
+            {result.imported} imported · {result.alreadyAdded || 0} already added · {result.skipped} skipped ·{" "}
             {result.errors?.length || 0} errors
           </p>
+          {result.errors?.length > 0 && (
+            <ul className="mt-2 text-xs text-red-400 list-disc list-inside bg-red-50 p-2 rounded max-h-32 overflow-y-auto w-full">
+              {result.errors.map((err, i) => (
+                <li key={i}>{err}</li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 

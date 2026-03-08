@@ -18,6 +18,7 @@ export declare class EmployeesController {
         imported: number;
         skipped: number;
         errors: string[];
+        alreadyAdded: number;
     }>;
     sendBulkEmail(): Promise<{
         sent: number;

@@ -109,14 +109,14 @@ export class EmployeesService {
     return Math.round(diffTime / (1000 * 60 * 60 * 24));
   }
 
-  async importFromCsv(buffer: Buffer): Promise<{ imported: number; skipped: number; errors: string[] }> {
+  async importFromCsv(buffer: Buffer): Promise<{ imported: number; skipped: number; errors: string[]; alreadyAdded: number }> {
     const results: any[] = [];
     const errors: string[] = [];
 
     await new Promise<void>((resolve, reject) => {
       const stream = Readable.from(buffer);
       stream
-        .pipe(csvParser({ mapHeaders: ({ header }) => header.trim().toLowerCase().replace(/\s+/g, '') }))
+        .pipe(csvParser({ mapHeaders: ({ header }) => header.replace(/^\uFEFF/, '').trim().toLowerCase().replace(/\s+/g, '') }))
         .on('data', (row) => results.push(row))
         .on('end', resolve)
         .on('error', reject);
@@ -124,10 +124,32 @@ export class EmployeesService {
 
     let imported = 0;
     let skipped = 0;
+    let alreadyAdded = 0;
+
+    const parseDateHelper = (dateStr: string): Date | undefined => {
+      if (!dateStr || typeof dateStr !== 'string' || !dateStr.trim()) return undefined;
+      const cleanStr = dateStr.trim();
+      const parts = cleanStr.split(/[\/\-]/);
+      let d: Date;
+      if (parts.length === 3) {
+        if (parts[2].length === 4) {
+          // DD/MM/YYYY or DD-MM-YYYY
+          d = new Date(Date.UTC(parseInt(parts[2], 10), parseInt(parts[1], 10) - 1, parseInt(parts[0], 10), 12, 0, 0));
+        } else if (parts[0].length === 4) {
+          // YYYY-MM-DD or YYYY/MM/DD
+          d = new Date(Date.UTC(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10), 12, 0, 0));
+        } else {
+          d = new Date(cleanStr);
+        }
+      } else {
+        d = new Date(cleanStr);
+      }
+      return isNaN(d.getTime()) ? undefined : d;
+    };
 
     for (const row of results) {
       const name = row['name'] || row['fullname'];
-      const email = row['email'];
+      const email = row['email']?.trim();
       const birthday = row['birthday'] || row['dob'];
       const joiningDate = row['joiningdate'] || row['joining_date'] || row['joiningDate'];
 
@@ -138,30 +160,30 @@ export class EmployeesService {
       }
 
       try {
+        const parsedBirthday = parseDateHelper(birthday);
+        const parsedJoiningDate = parseDateHelper(joiningDate);
+
         const existing = await this.employeeModel.findOne({ email }).exec();
         if (existing) {
-          await this.employeeModel.findByIdAndUpdate(existing._id, {
-            name,
-            ...(birthday ? { birthday: new Date(birthday) } : {}),
-            ...(joiningDate ? { joiningDate: new Date(joiningDate) } : {}),
-          });
+          errors.push(`Employee with email ${email} is already added.`);
+          alreadyAdded++;
         } else {
           await this.employeeModel.create({
             name,
             email,
-            ...(birthday ? { birthday: new Date(birthday) } : {}),
-            ...(joiningDate ? { joiningDate: new Date(joiningDate) } : {}),
+            ...(parsedBirthday ? { birthday: parsedBirthday } : {}),
+            ...(parsedJoiningDate ? { joiningDate: parsedJoiningDate } : {}),
             imageStatus: 'notUploaded',
           });
+          imported++;
         }
-        imported++;
       } catch (e) {
         errors.push(`Error for ${email}: ${e.message}`);
         skipped++;
       }
     }
 
-    return { imported, skipped, errors };
+    return { imported, skipped, errors, alreadyAdded };
   }
 
   async sendBulkUploadEmails(): Promise<{ sent: number; failed: number }> {

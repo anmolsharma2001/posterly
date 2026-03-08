@@ -25,6 +25,7 @@ export declare class EmployeesService {
         imported: number;
         skipped: number;
         errors: string[];
+        alreadyAdded: number;
     }>;
     sendBulkUploadEmails(): Promise<{
         sent: number;
